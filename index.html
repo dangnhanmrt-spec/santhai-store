@@ -1,0 +1,445 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Tìm Cửa Hàng Gần Nhất</title>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  :root {
+    --gold: #C6993E;
+    --gold-light: #D4AB5A;
+    --gold-dark: #A67C2E;
+    --navy: #1A1F3A;
+    --navy-light: #252B4A;
+    --navy-mid: #2E355A;
+    --white: #FAFAF8;
+    --gray: #8B8FA3;
+    --red: #E74C3C;
+  }
+
+  body {
+    font-family: 'Be Vietnam Pro', sans-serif;
+    background: var(--navy);
+    color: var(--white);
+    min-height: 100vh;
+    min-height: 100dvh;
+    overflow-x: hidden;
+  }
+
+  /* === HEADER === */
+  .header {
+    background: linear-gradient(135deg, var(--navy) 0%, var(--navy-light) 100%);
+    padding: 24px 20px 20px;
+    text-align: center;
+    border-bottom: 1px solid rgba(198,153,62,0.2);
+    position: relative;
+  }
+  .header::after {
+    content: '';
+    position: absolute;
+    bottom: 0; left: 50%;
+    transform: translateX(-50%);
+    width: 60px; height: 2px;
+    background: var(--gold);
+    border-radius: 1px;
+  }
+  .logo {
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 4px;
+    color: var(--gold);
+    text-transform: uppercase;
+    margin-bottom: 4px;
+  }
+  .header h1 {
+    font-size: 18px;
+    font-weight: 600;
+    color: var(--white);
+    letter-spacing: 0.5px;
+  }
+
+  /* === MAIN === */
+  .container {
+    max-width: 480px;
+    margin: 0 auto;
+    padding: 20px 16px 40px;
+  }
+
+  /* === SEARCH === */
+  .search-section {
+    margin-bottom: 24px;
+  }
+  .search-label {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--gold);
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    margin-bottom: 10px;
+    display: block;
+  }
+  .search-box {
+    position: relative;
+  }
+  .search-input {
+    width: 100%;
+    padding: 14px 52px 14px 16px;
+    background: var(--navy-light);
+    border: 1.5px solid rgba(198,153,62,0.25);
+    border-radius: 12px;
+    color: var(--white);
+    font-family: inherit;
+    font-size: 15px;
+    outline: none;
+    transition: border-color 0.3s, box-shadow 0.3s;
+  }
+  .search-input::placeholder {
+    color: var(--gray);
+    font-size: 13px;
+  }
+  .search-input:focus {
+    border-color: var(--gold);
+    box-shadow: 0 0 0 3px rgba(198,153,62,0.12);
+  }
+  .search-btn {
+    position: absolute;
+    right: 6px; top: 50%;
+    transform: translateY(-50%);
+    width: 40px; height: 40px;
+    background: var(--gold);
+    border: none;
+    border-radius: 10px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: background 0.2s, transform 0.1s;
+  }
+  .search-btn:hover { background: var(--gold-light); }
+  .search-btn:active { transform: translateY(-50%) scale(0.95); }
+  .search-btn svg {
+    width: 18px; height: 18px;
+    stroke: var(--navy);
+    stroke-width: 2.5;
+    fill: none;
+  }
+
+  /* === LOADING === */
+  .loading {
+    display: none;
+    text-align: center;
+    padding: 40px 20px;
+  }
+  .loading.active { display: block; }
+  .spinner {
+    width: 36px; height: 36px;
+    border: 3px solid var(--navy-mid);
+    border-top-color: var(--gold);
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+    margin: 0 auto 14px;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .loading-text {
+    font-size: 13px;
+    color: var(--gray);
+  }
+
+  /* === RESULTS === */
+  .results {
+    display: none;
+  }
+  .results.active { display: block; }
+
+  .result-header {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--gold);
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    margin-bottom: 6px;
+  }
+  .result-address {
+    font-size: 13px;
+    color: var(--gray);
+    margin-bottom: 16px;
+    line-height: 1.5;
+    padding-bottom: 16px;
+    border-bottom: 1px solid rgba(255,255,255,0.06);
+  }
+
+  /* === STORE CARD === */
+  .store-card {
+    background: var(--navy-light);
+    border: 1px solid rgba(198,153,62,0.15);
+    border-radius: 14px;
+    padding: 18px;
+    margin-bottom: 12px;
+    position: relative;
+    overflow: hidden;
+    animation: slideUp 0.4s ease-out backwards;
+  }
+  .store-card:nth-child(2) { animation-delay: 0.1s; }
+  .store-card:nth-child(3) { animation-delay: 0.2s; }
+
+  @keyframes slideUp {
+    from { opacity: 0; transform: translateY(16px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .store-card.nearest {
+    border-color: rgba(198,153,62,0.4);
+    background: linear-gradient(135deg, var(--navy-light) 0%, rgba(198,153,62,0.06) 100%);
+  }
+
+  .card-rank {
+    position: absolute;
+    top: 0; right: 0;
+    width: 42px; height: 42px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .rank-badge {
+    font-size: 20px;
+    line-height: 1;
+  }
+
+  .store-name {
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--white);
+    margin-bottom: 4px;
+    padding-right: 40px;
+  }
+  .store-address {
+    font-size: 12px;
+    color: var(--gray);
+    line-height: 1.5;
+    margin-bottom: 14px;
+  }
+
+  .store-stats {
+    display: flex;
+    gap: 0;
+  }
+  .stat {
+    flex: 1;
+    text-align: center;
+    padding: 10px 8px;
+    background: rgba(26,31,58,0.5);
+    border-radius: 10px;
+  }
+  .stat:first-child { margin-right: 8px; }
+  .stat-value {
+    font-size: 20px;
+    font-weight: 800;
+    color: var(--gold);
+    line-height: 1.2;
+  }
+  .stat-unit {
+    font-size: 11px;
+    font-weight: 500;
+    color: var(--gray);
+    margin-top: 2px;
+  }
+
+  .map-link {
+    display: block;
+    text-align: center;
+    margin-top: 14px;
+    padding: 10px;
+    background: rgba(198,153,62,0.1);
+    border: 1px solid rgba(198,153,62,0.25);
+    border-radius: 10px;
+    color: var(--gold);
+    text-decoration: none;
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: 0.5px;
+    transition: background 0.2s;
+  }
+  .map-link:hover {
+    background: rgba(198,153,62,0.18);
+  }
+
+  /* === ERROR === */
+  .error {
+    display: none;
+    text-align: center;
+    padding: 30px 20px;
+    background: rgba(231,76,60,0.08);
+    border: 1px solid rgba(231,76,60,0.2);
+    border-radius: 14px;
+  }
+  .error.active { display: block; }
+  .error-icon { font-size: 32px; margin-bottom: 10px; }
+  .error-text {
+    font-size: 14px;
+    color: var(--gray);
+    line-height: 1.6;
+  }
+
+  /* === FOOTER === */
+  .footer {
+    text-align: center;
+    padding: 20px;
+    font-size: 11px;
+    color: var(--gray);
+    opacity: 0.5;
+  }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="logo">⬥ PNJ ⬥</div>
+  <h1>Tìm Cửa Hàng Gần Bạn</h1>
+</div>
+
+<div class="container">
+  <div class="search-section">
+    <label class="search-label">Nhập địa chỉ của bạn</label>
+    <div class="search-box">
+      <input type="text" class="search-input" id="addressInput"
+             placeholder="VD: 117 Phạm Hùng, Cái Răng, Cần Thơ"
+             enterkeyhint="search">
+      <button class="search-btn" id="searchBtn" onclick="findStores()">
+        <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><line x1="16.5" y1="16.5" x2="21" y2="21"/></svg>
+      </button>
+    </div>
+  </div>
+
+  <div class="loading" id="loading">
+    <div class="spinner"></div>
+    <div class="loading-text">Đang tìm cửa hàng gần nhất...</div>
+  </div>
+
+  <div class="error" id="error">
+    <div class="error-icon">📍</div>
+    <div class="error-text" id="errorText">Không tìm thấy địa chỉ. Vui lòng thử lại với địa chỉ chi tiết hơn.</div>
+  </div>
+
+  <div class="results" id="results"></div>
+</div>
+
+<div class="footer">Dữ liệu 70 cửa hàng khu vực Miền Tây</div>
+
+<script>
+const STORES = [{"n":"XVNT","la":10.0383919,"lo":105.7838437,"a":"Đ. Xô Viết Nghệ Tĩnh, Ninh Kiều, Cần Thơ"},{"n":"NVC2","la":10.0409877,"lo":105.7624679,"a":"Đ. Nguyễn Văn Cừ, Cần Thơ"},{"n":"NVL","la":10.050936,"lo":105.7211311,"a":"Đ. Nguyễn Văn Linh, Cần Thơ"},{"n":"Ba Tháng Hai","la":10.020351,"lo":105.7637656,"a":"Đ. 3 Tháng 2, Cần Thơ"},{"n":"Mậu Thân","la":10.0364928,"lo":105.7696004,"a":"Mậu Thân, Cần Thơ"},{"n":"NVC1","la":10.0402245,"lo":105.7620311,"a":"131 Đ. Nguyễn Văn Cừ, An Khánh, Cần Thơ"},{"n":"Phạm Hùng","la":9.9948329,"lo":105.7466196,"a":"Cái Răng, Cần Thơ"},{"n":"Thốt Nốt","la":10.272,"lo":105.534,"a":"Thốt Nốt, Cần Thơ"},{"n":"Ô Môn","la":10.1164943,"lo":105.6326457,"a":"Ô Môn, Cần Thơ"},{"n":"Cờ Đỏ 1","la":10.102809,"lo":105.4225781,"a":"TT Cờ Đỏ, Cần Thơ"},{"n":"Cờ Đỏ 2","la":10.0939697,"lo":105.2868881,"a":"Cờ Đỏ (Trung An), Cần Thơ"},{"n":"Thới Lai","la":10.03,"lo":105.5398,"a":"Thới Lai, Cần Thơ"},{"n":"Phong Điền","la":9.99917,"lo":105.65972,"a":"Phong Điền, Cần Thơ"},{"n":"Ngã Bảy","la":9.8427777,"lo":105.7608333,"a":"TP Ngã Bảy, Hậu Giang"},{"n":"Vị Thanh","la":9.78449,"lo":105.47012,"a":"Vị Thanh, Hậu Giang"},{"n":"Cái Tắc","la":9.928475,"lo":105.730893,"a":"Cái Tắc, Hậu Giang"},{"n":"Ngã Năm","la":9.565782,"lo":105.605056,"a":"TX Ngã Năm, Sóc Trăng"},{"n":"Sóc Trăng","la":9.602521,"lo":105.973907,"a":"TP Sóc Trăng"},{"n":"Thành Thái","la":10.38917,"lo":105.42295,"a":"Đ. Thành Thái, P. Bình Khánh, Long Xuyên, An Giang"},{"n":"THĐ1","la":10.3816651,"lo":105.439663,"a":"9 Nguyễn Huệ A, Mỹ Long, Long Xuyên, An Giang"},{"n":"THĐ Mỹ Thới","la":10.334167,"lo":105.485556,"a":"QL91, P. Mỹ Thới, An Giang"},{"n":"Phú Hoà","la":10.75,"lo":105.28333,"a":"Phú Hoà, An Giang"},{"n":"An Châu","la":10.444645,"lo":105.38801,"a":"An Châu, An Giang"},{"n":"Tân Châu","la":10.770997,"lo":105.235499,"a":"Tân Châu, An Giang"},{"n":"Mỹ Luông","la":10.4985989,"lo":105.4829681,"a":"TT Mỹ Luông, Chợ Mới, An Giang"},{"n":"Cái Dầu","la":10.56982,"lo":105.22953,"a":"Cái Dầu, Châu Phú, An Giang"},{"n":"Cần Đăng","la":10.4756,"lo":105.2818,"a":"Cần Đăng, Châu Thành, An Giang"},{"n":"Chợ Mới","la":10.55123,"lo":105.40441,"a":"Chợ Mới, An Giang"},{"n":"Châu Đốc","la":10.6820814,"lo":105.0823967,"a":"Châu Đốc, An Giang"},{"n":"Sa Đéc","la":10.3057678,"lo":105.7468535,"a":"TP Sa Đéc, Đồng Tháp"},{"n":"Cao Lãnh 1","la":10.4370787,"lo":105.705927,"a":"16 Thống Linh, TT Mỹ Thọ, Đồng Tháp"},{"n":"Cao Lãnh 2","la":10.3535625,"lo":105.7808125,"a":"302 QL30, Mỹ Long, Cao Lãnh, Đồng Tháp"},{"n":"Tháp Mười","la":10.520498,"lo":105.848651,"a":"H. Tháp Mười, Đồng Tháp"},{"n":"Thanh Bình","la":10.55778,"lo":105.48889,"a":"Thanh Bình, Đồng Tháp"},{"n":"Mỹ Long","la":10.3936111,"lo":105.7944444,"a":"Mỹ Long, H. Cao Lãnh, Đồng Tháp"},{"n":"Cái Tàu Hạ","la":10.259444,"lo":105.87,"a":"TT Cái Tàu Hạ, Châu Thành, Đồng Tháp"},{"n":"Lai Vung","la":10.25,"lo":105.6,"a":"Lai Vung, Đồng Tháp"},{"n":"Lấp Vò","la":10.36102,"lo":105.5194,"a":"Lấp Vò, Đồng Tháp"},{"n":"Mỹ Thọ","la":10.4702777,"lo":105.7266666,"a":"Mỹ Thọ, H. Cao Lãnh, Đồng Tháp"},{"n":"Rạch Giá 1","la":10.000641,"lo":105.1056174,"a":"Cầu Rạch Giá 1, Kiên Giang"},{"n":"Rạch Giá 2","la":9.960577,"lo":105.1174545,"a":"Đ. Nguyễn Trung Trực, P. An Bình, Rạch Giá, Kiên Giang"},{"n":"Giồng Riềng","la":9.9238222,"lo":105.3728845,"a":"Giồng Riềng, Kiên Giang"},{"n":"Minh Lương","la":9.902222,"lo":105.16,"a":"TT Minh Lương, Châu Thành, Kiên Giang"},{"n":"Rạch Giá 3","la":10.0073642,"lo":105.1061485,"a":"206 Lạc Hồng, Vĩnh Hiệp, Rạch Giá"},{"n":"An Biên","la":9.811978,"lo":105.062392,"a":"H. An Biên, Kiên Giang"},{"n":"Chợ Thứ 11","la":9.620224,"lo":104.943756,"a":"Đông Hưng B, An Minh, Kiên Giang"},{"n":"Tân Hiệp KG","la":10.1154358,"lo":105.2834404,"a":"TT Tân Hiệp, H. Tân Hiệp, Kiên Giang"},{"n":"PNJ Vĩnh Long","la":10.2541144,"lo":105.9710004,"a":"1B Trưng Nữ Vương, P. Long Châu, Vĩnh Long"},{"n":"Long Hồ","la":10.17852,"lo":105.98352,"a":"TT Long Hồ, Vĩnh Long"},{"n":"Bình Minh","la":10.060315,"lo":105.800773,"a":"Bình Minh, Vĩnh Long"},{"n":"Bình Tân","la":10.18167,"lo":105.73306,"a":"Bình Tân, Vĩnh Long"},{"n":"Trà Ôn","la":9.96259,"lo":105.92101,"a":"Trà Ôn, Vĩnh Long"},{"n":"Tam Bình","la":10.04391,"lo":105.99783,"a":"Tam Bình, Vĩnh Long"},{"n":"Trà Vinh","la":9.94719,"lo":106.34225,"a":"TP Trà Vinh"},{"n":"Tiểu Cần","la":9.81139,"lo":106.19611,"a":"Tiểu Cần, Trà Vinh"},{"n":"Lê Đại Hành MT","la":10.357638,"lo":106.3661026,"a":"Lê Đại Hành, P1, TP Mỹ Tho, Tiền Giang"},{"n":"PNJ Ấp Bắc","la":10.3647924,"lo":106.3574532,"a":"30/2 Ấp Bắc, P5, Mỹ Tho, Tiền Giang"},{"n":"Bến Tre","la":10.241361,"lo":106.3762601,"a":"TP Bến Tre"},{"n":"Ba Tri","la":10.044269,"lo":106.590199,"a":"Ba Tri, Bến Tre"},{"n":"Tân An","la":10.53589,"lo":106.41366,"a":"Tân An, Long An"},{"n":"Tân Hiệp TG","la":10.44964,"lo":106.34407,"a":"Tân Hiệp, Châu Thành, Tiền Giang"},{"n":"Cần Đước","la":10.507,"lo":106.6020285,"a":"Cần Đước, Long An"},{"n":"Gò Công","la":10.3645799,"lo":106.6781219,"a":"Gò Công, Tiền Giang"},{"n":"Mỹ Hạnh Bắc","la":10.87794,"lo":106.4914,"a":"Mỹ Hạnh Bắc, Đức Hòa, Long An"},{"n":"Đức Hòa","la":10.82523,"lo":106.44993,"a":"Đức Hoà, Long An"},{"n":"Bến Lức","la":10.643169,"lo":106.485338,"a":"H. Bến Lức, Long An"},{"n":"Giá Rai","la":9.260136,"lo":105.3753129,"a":"TX Giá Rai, Bạc Liêu"},{"n":"TP Bạc Liêu","la":9.26806,"lo":105.75167,"a":"TP Bạc Liêu"},{"n":"Phước Long","la":9.41944,"lo":105.38417,"a":"Phước Long, Bạc Liêu"},{"n":"Cà Mau","la":9.17682,"lo":105.15242,"a":"TP Cà Mau"}];
+
+function haversine(lat1, lon1, lat2, lon2) {
+  const R = 6371;
+  const dLat = (lat2 - lat1) * Math.PI / 180;
+  const dLon = (lon2 - lon1) * Math.PI / 180;
+  const a = Math.sin(dLat/2)**2 + Math.cos(lat1*Math.PI/180) * Math.cos(lat2*Math.PI/180) * Math.sin(dLon/2)**2;
+  return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
+}
+
+function showLoading(show) {
+  document.getElementById('loading').classList.toggle('active', show);
+  document.getElementById('results').classList.remove('active');
+  document.getElementById('error').classList.remove('active');
+}
+
+function showError(msg) {
+  document.getElementById('loading').classList.remove('active');
+  document.getElementById('results').classList.remove('active');
+  const el = document.getElementById('error');
+  document.getElementById('errorText').textContent = msg;
+  el.classList.add('active');
+}
+
+async function geocodeAddress(address) {
+  // Use Nominatim (OpenStreetMap) for free geocoding
+  const url = `https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(address)}&format=json&limit=1&countrycodes=vn`;
+  const res = await fetch(url, { headers: { 'Accept-Language': 'vi' } });
+  const data = await res.json();
+  if (data && data.length > 0) {
+    return { lat: parseFloat(data[0].lat), lon: parseFloat(data[0].lon), display: data[0].display_name };
+  }
+  return null;
+}
+
+async function findStores() {
+  const address = document.getElementById('addressInput').value.trim();
+  if (!address) return;
+
+  showLoading(true);
+
+  try {
+    // Append Vietnam context for better geocoding
+    let searchAddr = address;
+    if (!/vi[eệ]t\s*nam/i.test(address)) {
+      searchAddr += ', Việt Nam';
+    }
+
+    const geo = await geocodeAddress(searchAddr);
+    if (!geo) {
+      showError('Không tìm thấy địa chỉ. Vui lòng thử lại với địa chỉ chi tiết hơn (thêm tên phường/quận/tỉnh).');
+      return;
+    }
+
+    // Calculate distances
+    const results = STORES.map(s => {
+      const birdDist = haversine(geo.lat, geo.lon, s.la, s.lo);
+      const driveDist = Math.round(birdDist * 1.3 * 10) / 10;
+      const driveMin = Math.max(1, Math.round(driveDist / 35 * 60));
+      return { ...s, driveDist, driveMin };
+    }).sort((a, b) => a.driveDist - b.driveDist);
+
+    const top2 = results.slice(0, 2);
+
+    // Render
+    let html = `
+      <div class="result-header">Kết quả</div>
+      <div class="result-address">📍 ${geo.display}</div>
+    `;
+
+    const badges = ['🥇', '🥈'];
+
+    top2.forEach((store, i) => {
+      const mapsUrl = `https://www.google.com/maps/dir/?api=1&origin=${geo.lat},${geo.lon}&destination=${store.la},${store.lo}&travelmode=driving`;
+      html += `
+        <div class="store-card ${i === 0 ? 'nearest' : ''}">
+          <div class="card-rank"><span class="rank-badge">${badges[i]}</span></div>
+          <div class="store-name">${store.n}</div>
+          <div class="store-address">${store.a}</div>
+          <div class="store-stats">
+            <div class="stat">
+              <div class="stat-value">${store.driveDist}</div>
+              <div class="stat-unit">km</div>
+            </div>
+            <div class="stat">
+              <div class="stat-value">${store.driveMin}</div>
+              <div class="stat-unit">phút xe máy</div>
+            </div>
+          </div>
+          <a class="map-link" href="${mapsUrl}" target="_blank" rel="noopener">
+            Chỉ đường trên Google Maps →
+          </a>
+        </div>
+      `;
+    });
+
+    document.getElementById('results').innerHTML = html;
+    document.getElementById('loading').classList.remove('active');
+    document.getElementById('results').classList.add('active');
+
+  } catch (err) {
+    showError('Có lỗi xảy ra. Vui lòng kiểm tra kết nối mạng và thử lại.');
+    console.error(err);
+  }
+}
+
+// Enter key
+document.getElementById('addressInput').addEventListener('keydown', e => {
+  if (e.key === 'Enter') findStores();
+});
+</script>
+
+</body>
+</html>
